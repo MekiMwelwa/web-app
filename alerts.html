@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alerts - ZESCO Monitoring</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-yellow: #FFC107;
+            --dark-yellow: #FFA000;
+            --light-yellow: #FFECB3;
+            --dark-gray: #333;
+            --light-gray: #f4f4f4;
+            --sidebar-width: 250px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--dark-gray);
+            color: white;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .sidebar-header {
+            padding: 1.5rem 1rem;
+            background-color: var(--primary-yellow);
+            color: var(--dark-gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .sidebar-header h2 {
+            font-size: 1.2rem;
+            margin-left: 10px;
+        }
+        
+        .sidebar-menu {
+            padding: 1rem 0;
+        }
+        
+        .sidebar-menu ul {
+            list-style: none;
+        }
+        
+        .sidebar-menu li {
+            margin-bottom: 0.2rem;
+        }
+        
+        .sidebar-menu a {
+            color: #ddd;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1.5rem;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-menu a:hover, 
+        .sidebar-menu a.active {
+            background-color: #444;
+            color: white;
+            border-left: 4px solid var(--primary-yellow);
+        }
+        
+        .sidebar-menu a i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Main Content Wrapper */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            transition: margin-left 0.3s ease;
+        }
+        
+        /* Header Styles */
+        header {
+            background-color: var(--primary-yellow);
+            color: var(--dark-gray);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo img {
+            height: 40px;
+            margin-right: 10px;
+        }
+        
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--dark-gray);
+            cursor: pointer;
+        }
+        
+        /* Main Content */
+        .alerts-management {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .page-title {
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            color: var(--dark-gray);
+        }
+        
+        .page-title i {
+            margin-right: 10px;
+            font-size: 2rem;
+            color: var(--dark-yellow);
+        }
+        
+        /* Alert Summary */
+        .alert-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow: hidden;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        
+        .summary-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .critical-icon {
+            color: #d32f2f;
+        }
+        
+        .warning-icon {
+            color: #f57c00;
+        }
+        
+        .normal-icon {
+            color: #388e3c;
+        }
+        
+        .summary-count {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .summary-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        /* Filter Controls */
+        .filter-controls {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 200px;
+        }
+        
+        .filter-group label {
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        
+        .filter-select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            margin-top: 25px;
+        }
+        
+        .btn i {
+            margin-right: 5px;
+        }
+        
+        .btn-primary {
+            background: var(--primary-yellow);
+            color: var(--dark-gray);
+        }
+        
+        .btn-primary:hover {
+            background: var(--dark-yellow);
+            color: white;
+        }
+        
+        /* Alerts Table */
+        .alerts-table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+        
+        .table-header {
+            background: var(--primary-yellow);
+            padding: 15px 20px;
+            color: var(--dark-gray);
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .table-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .alerts-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .alerts-table th, 
+        .alerts-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .alerts-table th {
+            background-color: var(--light-yellow);
+            color: var(--dark-gray);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .alerts-table th:hover {
+            background-color: #ffe082;
+        }
+        
+        .alerts-table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-block;
+            text-align: center;
+            min-width: 80px;
+        }
+        
+        .status-critical {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+        
+        .status-warning {
+            background: #ffe0b2;
+            color: #ef6c00;
+        }
+        
+        .status-resolved {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        
+        .action-cell {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+        
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #388e3c;
+        }
+        
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 5px;
+        }
+        
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination-btn.active {
+            background: var(--primary-yellow);
+            border-color: var(--primary-yellow);
+            color: var(--dark-gray);
+            font-weight: 600;
+        }
+        
+        .pagination-btn:hover:not(.active) {
+            background: #f0f0f0;
+        }
+        
+        /* Footer */
+        footer {
+            background: var(--dark-gray);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 70px;
+                overflow: visible;
+            }
+            
+            .sidebar-header h2,
+            .sidebar-menu span {
+                display: none;
+            }
+            
+            .sidebar-menu a {
+                justify-content: center;
+                padding: 1rem;
+            }
+            
+            .sidebar-menu a i {
+                margin-right: 0;
+                font-size: 1.2rem;
+            }
+            
+            .main-content {
+                margin-left: 70px;
+            }
+            
+            .sidebar:hover {
+                width: var(--sidebar-width);
+            }
+            
+            .sidebar:hover .sidebar-header h2,
+            .sidebar:hover .sidebar-menu span {
+                display: inline-block;
+            }
+            
+            .sidebar:hover .sidebar-menu a {
+                justify-content: flex-start;
+                padding: 0.8rem 1.5rem;
+            }
+            
+            .sidebar:hover .sidebar-menu a i {
+                margin-right: 10px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                left: -100%;
+                width: var(--sidebar-width);
+            }
+            
+            .sidebar.active {
+                left: 0;
+            }
+            
+            .sidebar-header h2,
+            .sidebar-menu span {
+                display: inline-block;
+            }
+            
+            .sidebar-menu a {
+                justify-content: flex-start;
+                padding: 0.8rem 1.5rem;
+            }
+            
+            .sidebar-menu a i {
+                margin-right: 10px;
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .menu-toggle {
+                display: block;
+            }
+            
+            .alert-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .filter-group {
+                width: 100%;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+                margin-top: 10px;
+            }
+            
+            .alerts-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            .action-cell {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-bolt fa-2x"></i>
+            <h2>ZESCO Monitoring</h2>
+        </div>
+        <nav class="sidebar-menu">
+            <ul>
+                <li><a href="index.html"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="thermal-cameras.html"><i class="fas fa-camera"></i> <span>Thermal Cameras</span></a></li>
+                <li><a href="historical-data.html"><i class="fas fa-history"></i> <span>Historical Data</span></a></li>
+                <li><a href="alerts.html" class="active"><i class="fas fa-exclamation-triangle"></i> <span>Alerts</span></a></li>
+                <li><a href="settings.html"><i class="fas fa-cog"></i> <span>Settings</span></a></li>
+                <li><a href="account.html"><i class="fas fa-user"></i> <span>Account</span></a></li>
+                <li><a href="logout.html"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <header>
+            <button class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="logo">
+                <i class="fas fa-bolt fa-2x"></i>
+                <h1>ZESCO Transformer Thermal Monitoring</h1>
+            </div>
+            <div style="width: 48px;"></div> <!-- Spacer for alignment -->
+        </header>
+
+        <main class="alerts-management">
+            <div class="page-title">
+                <i class="fas fa-exclamation-triangle"></i>
+                <h2>Thermal Alerts</h2>
+            </div>
+
+            <!-- Alert Summary -->
+            <div class="alert-summary">
+                <div class="summary-card">
+                    <div class="summary-icon critical-icon">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div class="summary-count">12</div>
+                    <div class="summary-label">Critical Alerts</div>
+                </div>
+                
+                <div class="summary-card">
+                    <div class="summary-icon warning-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="summary-count">24</div>
+                    <div class="summary-label">Warning Alerts</div>
+                </div>
+                
+                <div class="summary-card">
+                    <div class="summary-icon normal-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="summary-count">8</div>
+                    <div class="summary-label">Resolved Today</div>
+                </div>
+                
+                <div class="summary-card">
+                    <div class="summary-icon">
+                        <i class="fas fa-thermometer-half" style="color: #1976d2;"></i>
+                    </div>
+                    <div class="summary-count">3</div>
+                    <div class="summary-label">New in Last Hour</div>
+                </div>
+            </div>
+
+            <!-- Filter Controls -->
+            <div class="filter-controls">
+                <div class="filter-group">
+                    <label for="status-filter">Status</label>
+                    <select id="status-filter" class="filter-select">
+                        <option value="all">All Statuses</option>
+                        <option value="critical">Critical</option>
+                        <option value="warning">Warning</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="location-filter">Location</label>
+                    <select id="location-filter" class="filter-select">
+                        <option value="all">All Locations</option>
+                        <option value="lusaka">Lusaka West Substation</option>
+                        <option value="ndola">Ndola Central</option>
+                        <option value="kitwe">Kitwe Industrial</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label for="date-filter">Date Range</label>
+                    <select id="date-filter" class="filter-select">
+                        <option value="today">Today</option>
+                        <option value="yesterday">Yesterday</option>
+                        <option value="week">This Week</option>
+                        <option value="month">This Month</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary">
+                    <i class="fas fa-filter"></i> Apply Filters
+                </button>
+            </div>
+
+            <!-- Alerts Table -->
+            <div class="alerts-table-container">
+                <div class="table-header">
+                    <div>Recent Thermal Alerts</div>
+                    <div class="table-actions">
+                        <button class="btn btn-primary btn-sm">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <table class="alerts-table">
+                    <thead>
+                        <tr>
+                            <th>Time <i class="fas fa-sort"></i></th>
+                            <th>Location <i class="fas fa-sort"></i></th>
+                            <th>Transformer <i class="fas fa-sort"></i></th>
+                            <th>Temperature <i class="fas fa-sort"></i></th>
+                            <th>Status <i class="fas fa-sort"></i></th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>10:23 AM</td>
+                            <td>Lusaka West Substation</td>
+                            <td>T-14</td>
+                            <td>102.4°C</td>
+                            <td><span class="status-badge status-critical">Critical</span></td>
+                            <td class="action-cell">
+                                <button class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="btn btn-success btn-sm">
+                                    <i class="fas fa-check"></i> Resolve
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>10:15 AM</td>
+                            <td>Ndola Central</td>
+                            <td>T-07</td>
+                            <td>89.7°C</td>
+                            <td><span class="status-badge status-warning">Warning</span></td>
+                            <td class="action-cell">
+                                <button class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="btn btn-success btn-sm">
+                                    <i class="fas fa-check"></i> Resolve
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>09:48 AM</td>
+                            <td>Kitwe Industrial</td>
+                            <td>T-22</td>
+                            <td>95.2°C</td>
+                            <td><span class="status-badge status-critical">Critical</span></td>
+                            <td class="action-cell">
+                                <button class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="btn btn-success btn-sm">
+                                    <i class="fas fa-check"></i> Resolve
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>09:30 AM</td>
+                            <td>Lusaka West Substation</td>
+                            <td>T-15</td>
+                            <td>83.5°C</td>
+                            <td><span class="status-badge status-warning">Warning</span></td>
+                            <td class="action-cell">
+                                <button class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="btn btn-success btn-sm">
+                                    <i class="fas fa-check"></i> Resolve
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>08:55 AM</td>
+                            <td>Ndola Central</td>
+                            <td>T-08</td>
+                            <td>78.9°C</td>
+                            <td><span class="status-badge status-resolved">Resolved</span></td>
+                            <td class="action-cell">
+                                <button class="btn btn-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="pagination">
+                    <button class="pagination-btn active">1</button>
+                    <button class="pagination-btn">2</button>
+                    <button class="pagination-btn">3</button>
+                    <button class="pagination-btn">></button>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>ZESCO Transformer Thermal Monitoring System &copy; 2025</p>
+            <p>Real-time monitoring for enhanced grid reliability</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Toggle sidebar on mobile
+            const menuToggle = document.querySelector('.menu-toggle');
+            const sidebar = document.querySelector('.sidebar');
+            
+            menuToggle.addEventListener('click', function() {
+                sidebar.classList.toggle('active');
+            });
+            
+            // Close sidebar when clicking outside on mobile
+            document.addEventListener('click', function(event) {
+                if (window.innerWidth <= 768 && 
+                    sidebar.classList.contains('active') && 
+                    !sidebar.contains(event.target) && 
+                    !menuToggle.contains(event.target)) {
+                    sidebar.classList.remove('active');
+                }
+            });
+            
+            // Alert resolve functionality
+            const resolveButtons = document.querySelectorAll('.btn-success');
+            resolveButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const row = this.closest('tr');
+                    const statusCell = row.querySelector('.status-badge');
+                    
+                    if (statusCell.classList.contains('status-critical') || 
+                        statusCell.classList.contains('status-warning')) {
+                        
+                        // Confirm before resolving
+                        if (confirm('Mark this alert as resolved?')) {
+                            statusCell.textContent = 'Resolved';
+                            statusCell.className = 'status-badge status-resolved';
+                            this.remove();
+                        }
+                    }
+                });
+            });
+            
+            // Filter functionality
+            const filterButton = document.querySelector('.filter-controls .btn');
+            filterButton.addEventListener('click', function() {
+                const statusFilter = document.getElementById('status-filter').value;
+                const locationFilter = document.getElementById('location-filter').value;
+                
+                // Show loading state
+                this.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Filtering...';
+                
+                // Simulate filtering process
+                setTimeout(() => {
+                    this.innerHTML = '<i class="fas fa-filter"></i> Apply Filters';
+                    alert(`Filters applied: Status - ${statusFilter}, Location - ${locationFilter}`);
+                }, 1000);
+            });
+            
+            // Table sorting functionality
+            const tableHeaders = document.querySelectorAll('.alerts-table th');
+            tableHeaders.forEach(header => {
+                header.addEventListener('click', function() {
+                    const column = this.cellIndex;
+                    alert(`Sorting by column ${column}`);
+                    // Actual sorting implementation would go here
+                });
+            });
+        });
+    </script>
+</body>
+</html>
